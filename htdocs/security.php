@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SERVICE_ORIGINS = ['https://v4.myip.gw2.uk', 'https://v6.myip.gw2.uk'];
+const SERVICE_ORIGINS = ['https://myip.gw2.uk', 'https://v4.myip.gw2.uk', 'https://v6.myip.gw2.uk'];
 define('SECURITY_NONCE', base64_encode(random_bytes(24)));
 ini_set('display_errors', '0');
 header('Cache-Control: private, no-store');
