@@ -59,4 +59,4 @@ rate limits and HTTPS enforcement belong at the web-server or edge layer. DNS/WH
 lookups disclose the queried public address to external services; WHOIS uses TCP 43.
 
 The HTML footer credits The Communication Gateway Ltd for providing the service
-free of charge and free of adverts, with a link to https://www.comgw.uk.
+free of charge and free of adverts which can be found at [https://myip.gw2.uk](https://myip.gw2.uk).
