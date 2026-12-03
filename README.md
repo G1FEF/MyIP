@@ -46,10 +46,11 @@ or unavailable address families are reported without inventing an address.
 - `htdocs/probe.php`: browser-facing address detection and optional `details=1` lookups.
 - `htdocs/security.php`: response headers, permitted origins and public-address filtering.
 - `htdocs/style.css`: page styling.
+- `htdocs/lookups.php`: bounded HTTPS DNS/RDAP lookups, caching and concurrency limits.
 - `DEPLOYMENT.md`: production configuration and security guidance.
 
 Use a supported PHP release (the syntax requires PHP 8.1 or newer) and a PHP-capable
-web server. No database or Composer dependencies are needed. Deploy the four runtime
+web server. No database or Composer dependencies are needed. Deploy the five runtime
 files together and set the web server document root to `htdocs`, leaving documentation
 and Git metadata in the parent directory. Public URLs remain unchanged.
 Configure `IPV4_PROBE_HOST` and `IPV6_PROBE_HOST` in `htdocs/index.php`, using
@@ -57,8 +58,13 @@ A-only and AAAA-only DNS respectively, and update the allowed origins and CSP in
 `htdocs/security.php` to match your HTTPS hostnames.
 
 Read [DEPLOYMENT.md](DEPLOYMENT.md) before publishing. Trusted proxy configuration,
-rate limits and HTTPS enforcement belong at the web-server or edge layer. DNS/WHOIS
-lookups disclose the queried public address to external services; WHOIS uses TCP 43.
+additional rate limits and HTTPS enforcement belong at the web-server or edge layer.
+DNS/RDAP lookups disclose the queried public address to external services over HTTPS.
+
+Registration transport now uses HTTPS RDAP. The legacy `whois` field contains core
+network registration fields, rather than complete WHOIS contact blocks. PHP cURL
+with asynchronous DNS and private writable lookup state are required for details;
+see DEPLOYMENT.md. Deploy all five runtime files in htdocs together.
 
 The HTML footer credits The Communication Gateway Ltd for providing the service
 free of charge and free of adverts which can be found at [https://myip.gw2.uk](https://myip.gw2.uk).

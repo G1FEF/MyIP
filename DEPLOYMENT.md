@@ -1,52 +1,53 @@
 # Deployment practices
 
-Set the web server document root to the repository's `htdocs` directory, which contains
-index.php, probe.php, security.php and style.css. Public URLs do not include `/htdocs`.
-Keep this document,
-Git metadata, backups and any archives outside the public document root. Deploy
-from the repository; no deployment ZIP is maintained.
+Use a supported PHP release with cURL, OpenSSL and asynchronous DNS support in
+libcurl. Set the document root to `htdocs`. Deploy all files in that directory
+together. Keep Git metadata and documentation outside the document root.
 
-## Network and TLS
+## Lookup state
 
-Use a supported PHP release and patched web server. Provide valid HTTPS certificates
-for both probe hostnames. Redirect HTTP to HTTPS at the web server and enable HSTS
-after verifying HTTPS. Configure the IPv4 hostname with A records only and the IPv6
-hostname with AAAA records only. Disable PATH_INFO for these PHP endpoints.
+Create `var` in the repository root, owned by the PHP worker account, mode 0700.
+Pre-create `var/lookups.json` with contents `{}` and mode 0600. Alternatively set
+MYIP_STATE_FILE to an absolute file path in a private writable directory. Only that
+directory should be writable by PHP; application code should remain read-only.
+Missing state storage disables details safely; address detection still works.
+Do not put this state file under htdocs or commit it. It contains queried addresses
+and cached public registration data. Expired entries are removed on cache misses.
 
-Behind a proxy, configure the web server real-IP module with explicit trusted proxy
-CIDRs and the appropriate single client-IP header. Block direct origin access where
-appropriate. PHP deliberately uses REMOTE_ADDR only; do not restore indiscriminate
-forwarded-header trust. Ensure SCRIPT_NAME is the actual script path.
+The shared state lock permits one lookup at a time, with at most ten new lookups per
+minute and five-minute caching (256 entries maximum). Busy or throttled requests
+return unavailable details without waiting. For multiple application servers,
+apply shared edge limits too; local state only coordinates workers on one host.
 
-Update SERVICE_ORIGINS and the CSP connect-src list in security.php if adding a main
-site hostname. CORS permits only configured HTTPS origins. CORS is not rate limiting.
+## Network and HTTPS
 
-## Resource controls (required before public deployment)
+Configure IPv4-only A and IPv6-only AAAA probe hostnames with valid HTTPS certificates.
+Redirect HTTP to HTTPS. The application sends one-year HSTS; configure the same header
+at the web server so static files and error responses receive it too.
+Behind a proxy, configure trusted proxy CIDRs in the web-server real-IP module and
+ensure PHP sees the original client REMOTE_ADDR and correct HTTPS state. Do not trust
+arbitrary forwarded headers. Disable PATH_INFO and directory listings.
 
-Apply edge limits to both scripts: start with 10 requests per minute per actual client
-IP, a small burst, and a global concurrent PHP request limit sized to your server.
-Return 429 on excess requests. Verify proxy configuration before using IP-based limits.
-Set PHP memory_limit to 64M, max_execution_time to 15, display_errors=Off and
-log_errors=On. Set a web-server upstream timeout and PHP-FPM request_terminate_timeout
-as well: PHP execution timers alone do not reliably bound blocking network calls.
-Configure resolver timeouts. WHOIS responses are capped at 64 KiB and referrals are
-restricted to named registries with public IPv4 destinations. Allow outbound TCP 43
-only as needed; deny private-network egress at the firewall. DNS uses your resolver.
-There is no application-wide rate limiter or lookup cache: edge limits are essential.
+Keep SERVICE_ORIGINS, CSP connect-src and probe hostname configuration aligned.
+Outbound lookups use HTTPS to Cloudflare DNS and the five RIR RDAP services. Redirects
+are disabled, certificates verified, and responses capped at 64 KiB. A five-second
+budget covers DNS and registration requests. Builds without asynchronous curl DNS
+disable lookups. Deny private-network egress at the firewall as defense in depth.
 
-## Privacy and operations
+## Operations and privacy
 
-The details feature automatically sends public addresses to the configured DNS resolver
-and WHOIS registries. Publish a privacy notice explaining this, log retention and the
-service operator. WHOIS uses unencrypted TCP; consider a future HTTPS RDAP migration.
-Do not log full request headers. Restrict filesystem permissions and run PHP as an
-unprivileged account without write access to application files. Disable directory
-listing and deny access to dotfiles, archives and backups.
+Apply edge request and connection limits to all PHP endpoints, including HEAD.
+Configure PHP memory_limit=64M, display_errors=Off, log_errors=On and PHP-FPM
+request_terminate_timeout=15s. Keep PHP, curl, CA certificates and the server patched.
+Publish a privacy notice covering Cloudflare DNS, registry queries and logs. HTTPS
+protects transport but these providers still receive the queried public IP.
 
-## Release checks
+The legacy `whois` field now contains core RDAP network fields, not complete WHOIS
+contact records. No TCP port 43 access is required. There is no deployment ZIP.
 
-Run php -l on all PHP files. Test IPv4/IPv6, HTML/JSON/text, missing and invalid family
-values, and failed WHOIS lookups. Confirm a forged X-Forwarded-For or CF-Connecting-IP
-does not change the address on direct requests. Check CSP, CORS, cache headers, HTTPS
-redirects and rate limits from outside the network. Confirm the PHP runtime and TLS
-configuration independently; source changes do not configure infrastructure.
+## Verification
+
+Lint every PHP file. Verify both IP families, all output formats, approved and rejected
+CORS origins, HTTP redirects, HSTS and proxy trust from outside the network. Check
+state-file permissions and throttling in staging. Verify firewall and worker limits
+separately; source changes alone cannot configure infrastructure.
