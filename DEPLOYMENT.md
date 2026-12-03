@@ -1,6 +1,8 @@
 # Deployment practices
 
-Deploy index.php, probe.php, security.php and style.css together. Keep this document,
+Set the web server document root to the repository's `htdocs` directory, which contains
+index.php, probe.php, security.php and style.css. Public URLs do not include `/htdocs`.
+Keep this document,
 Git metadata, backups and any archives outside the public document root. Deploy
 from the repository; no deployment ZIP is maintained.
 

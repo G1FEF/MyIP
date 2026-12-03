@@ -42,17 +42,19 @@ or unavailable address families are reported without inventing an address.
 
 ## Files and setup
 
-- `index.php`: HTML page, format selection, redirects and structured output.
-- `probe.php`: browser-facing address detection and optional `details=1` lookups.
-- `security.php`: response headers, permitted origins and public-address filtering.
-- `style.css`: page styling.
+- `htdocs/index.php`: HTML page, format selection, redirects and structured output.
+- `htdocs/probe.php`: browser-facing address detection and optional `details=1` lookups.
+- `htdocs/security.php`: response headers, permitted origins and public-address filtering.
+- `htdocs/style.css`: page styling.
 - `DEPLOYMENT.md`: production configuration and security guidance.
 
 Use a supported PHP release (the syntax requires PHP 8.1 or newer) and a PHP-capable
 web server. No database or Composer dependencies are needed. Deploy the four runtime
-files together. Configure `IPV4_PROBE_HOST` and `IPV6_PROBE_HOST` in `index.php`, using
+files together and set the web server document root to `htdocs`, leaving documentation
+and Git metadata in the parent directory. Public URLs remain unchanged.
+Configure `IPV4_PROBE_HOST` and `IPV6_PROBE_HOST` in `htdocs/index.php`, using
 A-only and AAAA-only DNS respectively, and update the allowed origins and CSP in
-`security.php` to match your HTTPS hostnames.
+`htdocs/security.php` to match your HTTPS hostnames.
 
 Read [DEPLOYMENT.md](DEPLOYMENT.md) before publishing. Trusted proxy configuration,
 rate limits and HTTPS enforcement belong at the web-server or edge layer. DNS/WHOIS
