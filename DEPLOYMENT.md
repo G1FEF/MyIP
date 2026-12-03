@@ -1,8 +1,8 @@
 # Deployment practices
 
 Deploy index.php, probe.php, security.php and style.css together. Keep this document,
-Git metadata, backups and ZIP archives outside the public document root. The ZIP is
-a distribution artifact, not a file to publish on the service.
+Git metadata, backups and any archives outside the public document root. Deploy
+from the repository; no deployment ZIP is maintained.
 
 ## Network and TLS
 
